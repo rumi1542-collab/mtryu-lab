@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>루미큐브 · 게임 수학 실험실</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#7719AA">
+<meta name="description" content="루미큐브 — 게임 방법 익히기, 타일을 모두 내려놓는 퍼즐 20문제, 컴퓨터·친구(2~4명) 대결">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+:root{--bg:#faf6ff;--card:#fff;--ink:#35244f;--sub:#76668f;--line:#e4d6f5;--main:#7c3aed;--soft:#f3e8ff;--pink:#db2777;--felt:#e9ddfa;--cell:#dccbf5;--rack:#f9d5e8;--rackcell:#f3bfdb;--ok:#15803d;--bad:#e11d48}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17111f;--card:#221a2e;--ink:#f1eafc;--sub:#b7a8cf;--line:#40305a;--main:#8b5cf6;--soft:#30224a;--pink:#ec4899;--felt:#241a38;--cell:#32254c;--rack:#3d1f33;--rackcell:#512a44;--ok:#4ade80;--bad:#fb7185}}
+:root[data-theme=dark]{--bg:#17111f;--card:#221a2e;--ink:#f1eafc;--sub:#b7a8cf;--line:#40305a;--main:#8b5cf6;--soft:#30224a;--pink:#ec4899;--felt:#241a38;--cell:#32254c;--rack:#3d1f33;--rackcell:#512a44;--ok:#4ade80;--bad:#fb7185}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic',sans-serif;line-height:1.5;word-break:keep-all}
+#app{max-width:820px;margin:0 auto;padding:6px 6px 24px}
+h1,h2,.brand{font-family:'Jua','Gowun Dodum',sans-serif;font-weight:400}
+h1{font-size:clamp(44px,12vw,76px);margin:0;line-height:1.1}
+h2{font-size:1.35rem;margin:0}
+p{margin:4px 0}
+.sub{color:var(--sub);font-size:.88rem}
+button{font:inherit;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-weight:700}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--main);border-color:var(--main);color:#fff}
+.btn.on{background:var(--pink);border-color:var(--pink);color:#fff}
+header{display:flex;align-items:center;gap:8px;min-height:30px;margin-bottom:3px}
+header .btn{padding:3px 9px;font-size:.82rem}
+.brand{font-size:19px}
+.crumb{color:var(--sub);font-size:14px;flex:1}
+#timer{display:flex;align-items:center;gap:4px;font-size:1.05rem;font-variant-numeric:tabular-nums}
+#timer svg{width:19px;height:27px}
+#timer.low{color:var(--bad)}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:18px}
+.pick{display:grid;gap:10px;align-content:start;text-align:left;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.pick:hover{border-color:var(--main)}
+.pick .go{color:var(--main);font-weight:700}
+.preview{display:flex;gap:4px;justify-content:center;background:var(--felt);border-radius:12px;padding:12px}
+.preview .tile{width:34px;height:46px;font-size:18px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.seg button{flex:1;min-width:90px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+.seg button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+.seg small{display:block;font-size:.72rem;opacity:.85}
+#tabs{display:flex;gap:4px;overflow-x:auto;padding:2px;margin-bottom:2px}
+#tabs.levels{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;overflow:visible}
+@media (min-width:700px){#tabs.levels{grid-template-columns:repeat(20,1fr)}}
+#tabs button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-size:.82rem;line-height:1.25;font-weight:700;flex:1 0 auto}
+#tabs.levels button{padding:3px 0}
+#tabs small{display:none}
+#tabs .done{background:var(--soft);border-color:var(--main)}
+#tabs [aria-selected=true]{background:var(--main);border-color:var(--main);color:#fff}
+#tabs button:disabled{opacity:.4;cursor:default}
+.info{margin:2px 2px 4px;font-size:.82rem;line-height:1.35;min-height:2.7em}
+.info p{margin:0}
+.grid{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:2px;padding:4px;border-radius:10px;container-type:inline-size;margin:0 auto;max-width:100%}
+#board{background:var(--felt)}
+#rack{background:var(--rack)}
+.cell{aspect-ratio:4/5;border-radius:4px;background:var(--cell);position:relative;min-width:0;border:0;padding:0}
+#rack .cell{background:var(--rackcell)}
+.cell.ok::after,.cell.bad::after{content:"";position:absolute;left:-2px;right:-2px;bottom:-2px;height:3px;background:var(--ok)}
+.cell.bad::after{background:var(--bad)}
+.tile{width:100%;height:100%;padding:0;margin:0;border-radius:4px;overflow:hidden;background:#fffaf0;border:1px solid #cdbd9f;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1;font-family:system-ui,sans-serif}
+.grid .tile{font-size:clamp(15px,4.8cqw,34px);letter-spacing:-.05em;touch-action:none;user-select:none;-webkit-user-select:none}
+.tile small{font-size:.4em;margin-top:1px;letter-spacing:0}
+.tile.c0{color:#d62839}.tile.c1{color:#1d5fd6}.tile.c2{color:#1c1c1c}.tile.c3{color:#c65f00}.tile.c4{color:#a21caf;background:#fdeaff}
+.tile.sel{outline:3px solid var(--pink);position:relative;z-index:2}
+.tile.new{background:#ffe3f1}
+.tile.hint{animation:blink .7s ease-in-out infinite alternate;position:relative;z-index:1}
+@keyframes blink{from{box-shadow:0 0 0 2px var(--pink)}to{box-shadow:0 0 12px 5px var(--pink)}}
+@media (prefers-reduced-motion:reduce){.tile.hint{animation:none;box-shadow:0 0 0 4px var(--pink)}}
+.ghost{position:fixed;pointer-events:none;z-index:20;display:flex;gap:2px;opacity:.92}
+.ghost .tile,.mini .tile{width:30px;height:42px;font-size:16px}
+.mini{display:inline-flex;gap:2px;vertical-align:middle;margin:3px 8px 3px 0}
+#status{height:2.7em;overflow:hidden;margin:2px;font-size:.82rem;line-height:1.35;font-weight:700;display:flex;align-items:center}
+.bar{display:flex;gap:4px;flex-wrap:wrap;margin:5px 0}
+.bar .btn{padding:4px 9px;font-size:.82rem}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.box.win{border:2px solid var(--pink)}
+textarea{width:100%;min-height:64px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+#cover{position:fixed;inset:0;background:var(--bg);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
+</style>
+<script src="/me-sync.js"></script>
+<script src="https://mtryu-lab.vercel.app/lab-bar.js" defer></script>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="btn" id="homeBtn" hidden>← 처음으로</button>
+    <div class="brand">루미큐브</div><span class="crumb" id="crumb"></span>
+    <span id="timer" role="timer" hidden><svg viewBox="0 0 20 28" aria-hidden="true"><path d="M3 2h14M3 26h14M4 2c0 8 5 9 5 12s-5 4-5 12M16 2c0 8-5 9-5 12s5 4 5 12" fill="none" stroke="currentColor" stroke-width="1.6"/><rect id="sandTop" x="6" width="8" fill="#ec4899"/><rect id="sandBot" x="6" width="8" fill="#ec4899"/></svg><b id="clock"></b></span>
+    <button class="btn" id="teacher" hidden>교사 모드</button>
+  </header>
+
+  <section id="home">
+    <h1>루미큐브</h1>
+    <p class="sub">수와 색으로 묶음을 만들어 타일을 먼저 모두 내려놓는 게임이에요. 방법을 익히고, 퍼즐에 도전하고, 대결해 보세요.</p>
+    <div class="picks">
+      <button class="pick" id="pickTut"><div class="preview" data-p="빨3-5"></div><h2>게임 방법</h2><span>묶음 만들기, 첫 등록, 바닥 다시 짜기를 직접 옮기며 익혀요.</span><span class="go">시작하기 →</span></button>
+      <button class="pick" id="pickPuz"><div class="preview" data-p="8(빨파검)"></div><h2>루미큐브 퍼즐</h2><span>손의 타일을 모두 내려놓는 20문제에 도전해요.</span><span class="go">도전하기 →</span></button>
+      <button class="pick" id="pickVs"><div class="preview" data-p="빨12, 파12, 검12"></div><h2>대결하기</h2><span>컴퓨터와 겨루거나, 친구 2~4명이 한 기기를 돌려 가며 해요.</span><span class="go">대결하기 →</span></button>
+    </div>
+  </section>
+
+  <section id="setup" hidden>
+    <div class="panel">
+      <h2>대결하기</h2>
+      <p class="sub">14장씩 갖고 시작해요. 첫 등록은 30점 이상, 조커는 2장이에요.</p>
+      <div><b>누구와 할까요?</b><div class="seg" data-key="opp"><button data-v="cpu" aria-pressed="true">컴퓨터와 대결</button><button data-v="two" aria-pressed="false">친구와 대결<small>2~4명, 한 기기를 돌려요</small></button></div></div>
+      <div id="optNum" hidden><b>몇 명이 할까요?</b><div class="seg" data-key="num"><button data-v="2" aria-pressed="true">2명</button><button data-v="3" aria-pressed="false">3명</button><button data-v="4" aria-pressed="false">4명</button></div></div>
+      <div id="optLvl"><b>컴퓨터 난이도</b><div class="seg" data-key="lvl"><button data-v="1" aria-pressed="false">쉬움<small>손의 묶음만 내요</small></button><button data-v="2" aria-pressed="true">보통<small>바닥에 이어 붙여요</small></button><button data-v="3" aria-pressed="false">어려움<small>바닥을 다시 짜요</small></button></div></div>
+      <div id="optFirst"><b>먼저 시작</b><div class="seg" data-key="first"><button data-v="0" aria-pressed="true">내가 먼저</button><button data-v="1" aria-pressed="false">컴퓨터가 먼저</button></div></div>
+      <div><b>⏳ 모래시계</b><div class="seg" data-key="time"><button data-v="60" aria-pressed="true">1분<small>공식 규칙</small></button><button data-v="120" aria-pressed="false">2분<small>연습용</small></button><button data-v="0" aria-pressed="false">없음</button></div>
+        <p class="sub">시간이 끝날 때 바닥이 바르면 그대로 인정해요. 바닥을 만지다 못 끝내면 되돌리고 3장, 아무것도 안 냈으면 1장을 가져가요.</p></div>
+      <button class="btn primary" id="vsStart">새 게임 시작</button>
+      <button class="btn" id="vsResume" hidden>하던 게임 이어하기</button>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <nav id="tabs"></nav>
+    <div class="info" id="info"></div>
+    <div class="grid" id="board" aria-label="바닥"></div>
+    <div id="status" aria-live="polite"></div>
+    <div class="grid" id="rack" aria-label="받침대"></div>
+    <div class="bar">
+      <button class="btn primary" id="endTurn">차례 마치기</button>
+      <button class="btn" id="draw">한 장 가져오기</button>
+      <button class="btn" id="undo">↶ 되돌리기</button>
+      <button class="btn" id="reset">처음부터</button>
+      <button class="btn" id="hintBtn">💡 힌트 1</button>
+      <button class="btn primary" id="next">다음 →</button>
+      <button class="btn" id="sortRun">789 정렬</button>
+      <button class="btn" id="sortGroup">777 정렬</button>
+    </div>
+    <div id="extra" aria-live="polite"></div>
+    <p class="sub">타일을 끌어 원하는 칸에 놓거나, 눌러 고른 뒤 빈칸을 누르세요. 옆으로 붙은 타일이 한 묶음이에요.</p>
+  </section>
+</div>
+<div id="cover" hidden><h2 id="coverT"></h2><p id="coverP"></p><button class="btn primary" id="coverBtn">받침대 보기</button></div>
+<script>
+/* 컴퓨터의 수 찾기: 1부터 13까지 한 번 훑는 동적 계획법.
+   board: 꼭 써야 하는 타일, hand: 써도 되는 타일. 타일 = [색0~3, 수1~13], 조커 = [4,0]
+   jw: 손의 조커를 쓰는 점수(음수면 손의 타일을 더 낼 수 있을 때만 씀)
+   반환: {sets:[[타일..]], used:손에서 쓴 장수(조커 포함), jokers:손에서 쓴 조커 수} 또는 null */
+const PAIRS=[];for(let x=0;x<4;x++)for(let y=x;y<4;y++)PAIRS.push([x,y]);
+const PID=(x,y)=>PAIRS.findIndex(p=>p[0]===Math.min(x,y)&&p[1]===Math.max(x,y));
+/* TR[p][r]: 길이 상태 p에서 이번 수 타일 r장을 연속 묶음에 쓰는 방법들 */
+const TR=PAIRS.map(([x,y])=>{
+  const opt=l=>l===0?[[0,0],[1,1]]:l<3?[[1,l+1]]:[[0,0],[1,3]];
+  const out=[[],[],[]];
+  for(const [ex,nx] of opt(x))for(const [ey,ny] of opt(y)){
+    const r=ex+ey;if(out[r].some(o=>o.next===PID(nx,ny)))continue;
+    out[r].push({next:PID(nx,ny),e:[ex,ey],n:[nx,ny]});
+  }
+  return out;
+});
+function splitGroups(g){ /* 색별 장수 g를 같은 수 묶음 0~2개로 */
+  const T=g[0]+g[1]+g[2]+g[3], cols=[0,1,2,3];
+  if(T===0)return [];
+  if(T===3||T===4)return g.every(v=>v<=1)?[cols.filter(c=>g[c])]:null;
+  if(T<6||T>8)return null;
+  const two=cols.filter(c=>g[c]===2), one=cols.filter(c=>g[c]===1), a=Math.floor(T/2);
+  if(two.length>a)return null;
+  const k=a-two.length;
+  return [[...two,...one.slice(0,k)],[...two,...one.slice(k)]];
+}
+const GV=[];
+for(let m=0;m<81;m++){const g=[m%3,(m/3|0)%3,(m/9|0)%3,(m/27|0)%3];const s=splitGroups(g);if(s)GV.push({g,s});}
+function solve(board,hand,goal="count",jw=-500){
+  const B=Array.from({length:14},()=>[0,0,0,0]), H=Array.from({length:14},()=>[0,0,0,0]);
+  let bj=0,hj=0;
+  board.forEach(([c,n])=>c===4?bj++:B[n][c]++);hand.forEach(([c,n])=>c===4?hj++:H[n][c]++);
+  const J=bj+hj;
+  /* 상태 = 연속 묶음 길이(10000가지) × 지금까지 쓴 조커 수 */
+  let cur=new Map([[0,{score:0}]]);const layers=[];
+  for(let n=1;n<=13;n++){
+    const nxt=new Map();
+    for(const [state,info] of cur){
+      const runs=state%10000, jused=state/10000|0;
+      const ps=[runs%10,(runs/10|0)%10,(runs/100|0)%10,(runs/1000|0)%10];
+      for(const gv of GV){
+        const g=gv.g;
+        let short=0;for(let c=0;c<4;c++)short+=Math.max(0,g[c]-B[n][c]-H[n][c]);
+        if(short>J-jused)continue;
+        let partial=[{key:0,tr:[],used:0,j:0}];
+        for(let c=0;c<4&&partial.length;c++){
+          const have=B[n][c]+H[n][c], lo=Math.max(0,B[n][c]-g[c]), hi=Math.min(2,have+J-jused-g[c]), add=[];
+          for(let r=lo;r<=hi;r++){
+            const joker=Math.max(0,g[c]+r-have), real=g[c]+r-joker;
+            for(const t of TR[ps[c]][r])for(const p of partial){
+              if(jused+p.j+joker>J)continue;
+              add.push({key:p.key+t.next*10**c,tr:[...p.tr,{t,real,joker,g:g[c]}],used:p.used+Math.max(0,real-B[n][c]),j:p.j+joker});
+            }
+          }
+          partial=add;
+        }
+        for(const p of partial){
+          const key=p.key+(jused+p.j)*10000;
+          const score=info.score+p.used*(goal==="value"?n*1000+1:1000+n)+p.j*(goal==="value"?n*1000-1:jw);
+          const old=nxt.get(key);
+          if(!old||score>old.score)nxt.set(key,{score,prev:state,gv,tr:p.tr});
+        }
+      }
+    }
+    layers.push(nxt);cur=nxt;
+  }
+  let best=null;
+  for(const [state,info] of cur){
+    const runs=state%10000, jused=state/10000|0;
+    const ok=jused>=bj&&[0,1,2,3].every(c=>PAIRS[(runs/10**c|0)%10].every(l=>l===0||l===3));
+    if(ok&&(!best||info.score>best.info.score))best={state,info,jused};
+  }
+  if(!best)return null;
+  const path=[];let key=best.state;
+  for(let i=12;i>=0;i--){const s=layers[i].get(key);path[i]=s;key=s.prev;}
+  const sets=[], run=[0,1,2,3].map(()=>[{len:0,t:[]},{len:0,t:[]}]);
+  path.forEach((s,i)=>{
+    const n=i+1;
+    /* 색마다 이번 수에 쓰는 타일: 진짜 타일 먼저, 모자라면 조커 */
+    const pool=s.tr.map((x,c)=>[...Array(x.real).fill([c,n]),...Array(x.joker).fill([4,0])]);
+    s.gv.s.forEach(g=>sets.push(g.map(c=>pool[c].shift())));
+    s.tr.forEach((x,c)=>{
+      run[c].forEach((slot,k)=>{
+        if(x.t.e[k]){slot.t.push(pool[c].shift());}
+        else if(slot.t.length){sets.push(slot.t);slot.t=[];}
+        slot.len=x.t.n[k];
+      });
+      run[c].sort((a,b)=>a.len-b.len);
+    });
+  });
+  run.flat().forEach(slot=>{if(slot.t.length)sets.push(slot.t);});
+  const all=sets.reduce((a,s)=>a+s.length,0);
+  return {sets,used:all-board.length,jokers:best.jused-bj};
+}
+
+const PUZZLES=[["빨4-7 / 4(빨검주)","파4","빨4-7 / 4(빨파검주)"],["검4-6 / 검6-8","검3, 검5","검3-6 / 검5-8"],["빨4-7 / 주10-12","파7, 검7","빨4-6 / 7(빨파검) / 주10-12"],["빨3-6 / 검6-9","파6","빨3-5 / 6(빨파검) / 검7-9"],["10(빨파검) / 10(파검주) / 주5-10","빨10, 주8","10(빨파검) / 10(빨파검주) / 주5-8 / 주8-10"],["5(빨파검) / 파3-7 / 주3-5","빨3, 빨4","3(빨파주) / 4(빨파주) / 5(빨파검주) / 파5-7"],["빨7-9 / 9(파검주) / 10(파검주) / 주7-11","파11, 검8","빨7-9 / 파9-11 / 검8-10 / 주7-10 / 주9-11"],["빨6-9 / 빨6-9 / 파6-9 / 검6-9","주6, 주7","빨6-9 / 6(빨파검주) / 7(빨파검주) / 8(빨파검) / 9(빨파검)"],["빨6-9 / 9(빨파검) / 검6-8 / 주7-9","파6, 파9, 주9","6(빨파검) / 7(빨검주) / 8(빨검주) / 9(빨파검주) / 9(빨파주)"],["빨5-7 / 파5-8 / 8(파검주) / 10(파검주) / 검5-7 / 주5-8","빨7, 빨8, 검7, 검8","5(빨파검주) / 6(빨파검주) / 7(빨파검) / 7(빨검주) / 8(빨파검주) / 8(파검주) / 10(파검주)"],["빨6-9 / 빨6-10 / 파6-10 / 6(파검주) / 7(파검주) / 10(파검주)","검7, 검9, 검10, 주8","6(빨파검) / 6(빨파주) / 빨7-9 / 7(빨파검) / 8(빨파주) / 9(빨파검) / 10(빨파검) / 7(파검주) / 10(파검주)"],["빨6-9 / 6(빨검주) / 7(빨파검) / 파6-10 / 검8-10 / 주6-8","파8, 검8, 주7, 주10","6(빨파주) / 6(빨검주) / 7(빨파검주) / 7(빨파주) / 8(빨파검) / 9(빨파검) / 8(파검주) / 10(파검주)"],["빨5-7 / 6(빨파검) / 7(빨파검주) / 8(빨파주) / 9(빨파주) / 6(파검주) / 검8-10 / 주8-10","빨5, 빨8, 파10, 파10, 주10","빨5-8 / 빨5-9 / 파6-10 / 6(파검주) / 10(파검주) / 검6-9 / 주7-9 / 주8-10"],["빨3-5 / 8(빨검주) / 3(파검주) / 파5-7 / 파7-9 / 검5-9 / 주5-9","빨3, 빨7, 빨7, 주7","빨3-5 / 3(빨파검주) / 7(빨파검주) / 7(빨파주) / 8(빨검주) / 5(파검주) / 6(파검주) / 8(파검주) / 9(파검주)"],["빨4-6 / 6(빨파검주) / 7(빨파검주) / 7(빨파검주) / 8(빨파검주) / 9(빨파검) / 10(빨파주)","빨5, 빨8, 빨10, 파8, 파9","빨4-6 / 빨5-8 / 7(빨검주) / 빨8-10 / 10(빨파주) / 파6-9 / 파7-9 / 검6-9 / 주6-8"],["8(빨검주) / 빨9-11 / 11(빨검주) / 13(빨파주) / 9(파검주) / 10(파검주) / 12(파검주) / 13(파검주)","빨7, 빨12, 파11, 주9, 주10","빨7-11 / 빨11-13 / 파9-13 / 13(파검주) / 검8-12 / 주8-10 / 주9-13"],["빨6-10 / 7(빨검주) / 10(빨파검주) / 11(빨파주) / 6(파검주) / 8(파검주) / 9(파검주) / 검8-10","빨8, 빨9, 검6, 주8, 주12","6(빨파검) / 빨7-10 / 빨7-11 / 파8-11 / 검6-10 / 검8-10 / 주6-8 / 주8-12"],["4(빨검주) / 5(빨검주) / 6(빨파검) / 7(빨파검) / 7(빨파주) / 9(빨파검) / 9(빨파주) / 8(파검주) / 검6-8","빨8, 파8, 검5, 주6, 주6, 주10","빨4-7 / 빨7-9 / 9(빨파검) / 파6-8 / 파7-9 / 검4-8 / 검5-8 / 주4-6 / 주6-10"],["빨6-8 / 빨7-9 / 11(빨파검) / 파6-9 / 6(파검주) / 파9-11 / 검7-10 / 주7-9 / 주8-10","파7, 파10, 검6, 검9, 주7","6(빨파검) / 7(빨파검주) / 7(빨파주) / 8(빨파주) / 8(빨검주) / 9(빨검주) / 11(빨파검) / 6(파검주) / 파9-11 / 9(파검주) / 10(파검주)"],["7(빨검주) / 8(빨파검) / 8(빨검주) / 9(빨검주) / 9(빨검주) / 10(빨파주) / 10(빨검주) / 11(빨파검) / 11(빨파검) / 6(파검주)","파7, 파7, 파12, 검12, 주7, 주11","7(빨파주) / 빨8-10 / 빨8-11 / 11(빨파검) / 파6-8 / 파10-12 / 검6-9 / 검8-12 / 주6-10 / 주9-11"]];
+const C="빨파검주", NAMES=["빨강","파랑","검정","주황"], COLS=14;
+const isJ=t=>t.c===4;
+const face=t=>isJ(t)?`★<small>조커</small>`:`${t.n}<small>${C[t.c]}</small>`;
+const label=t=>isJ(t)?"조커":`${NAMES[t.c]} ${t.n}`;
+const $=id=>document.getElementById(id);
+/* 저장 기록은 내 정보의 익명 번호별로 나눠요 (공용 컴퓨터에서 다음 학생에게 보이지 않게) */
+const whoNow=()=>window.MtryuMeSync?.read()?.uid||"";
+const WHO=whoNow();
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k+":"+WHO))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k+":"+WHO,JSON.stringify(v))}catch(e){}};
+const whoChanged=()=>{if(whoNow()!==WHO)location.reload();};
+addEventListener("mtryu:me-changed",whoChanged);
+addEventListener("storage",e=>{if(e.key==="mtryu.me"||e.key===null)whoChanged();});
+function parse(s){
+  let m;
+  if(s==="조커")return [[4,0]];
+  if(m=s.match(/^([빨파검주])(\d+)-(\d+)$/)){const r=[];for(let n=+m[2];n<=+m[3];n++)r.push([C.indexOf(m[1]),n]);return r;}
+  if(m=s.match(/^(\d+)\(([빨파검주]+)\)$/))return [...m[2]].map(c=>[C.indexOf(c),+m[1]]);
+  m=s.match(/^([빨파검주])(\d+)$/);return [[C.indexOf(m[1]),+m[2]]];
+}
+const parseList=s=>s?s.split(/ \/ |, /).map(parse):[];
+const tileHTML=([c,n])=>`<span class="tile c${c}">${face({c,n})}</span>`;
+
+/* ---------- 격자판 ---------- */
+let ticker=null, V=null, mode="home", runId=0, tiles=[], board=[], rack=[], locked=new Set(), fresh=new Set(), sel=new Set(), history=[], busy=false, msg="";
+const val=id=>[tiles[id].c,tiles[id].n];
+const newTile=([c,n])=>{tiles.push({c,n});return tiles.length-1;};
+const empty=rows=>Array(rows*COLS).fill(null);
+const ids=a=>a.filter(x=>x!==null);
+function grow(a,min){while(a.length<min*COLS||a.slice(-COLS).some(x=>x!==null))a.push(...Array(COLS).fill(null));return a;}
+function freeSpan(a,len,gap=true){
+  for(let r=0;;r++){
+    while(a.length<(r+1)*COLS)a.push(...Array(COLS).fill(null));
+    for(let c=0;c+len<=COLS;c++){
+      const lo=gap&&c>0?c-1:c, hi=gap&&c+len<COLS?c+len:c+len-1;
+      let ok=true;for(let k=lo;k<=hi;k++)if(a[r*COLS+k]!==null){ok=false;break;}
+      if(ok)return r*COLS+c;
+    }
+  }
+}
+function putSet(a,list){const s=freeSpan(a,list.length);list.forEach((id,k)=>a[s+k]=id);}
+function putOne(a,id){let i=a.indexOf(null);if(i<0){i=a.length;a.push(...Array(COLS).fill(null));}a[i]=id;}
+function segments(a=board){
+  const out=[];let cur=null;
+  a.forEach((id,i)=>{
+    if(i%COLS===0)cur=null;
+    if(id===null){cur=null;return;}
+    if(!cur){cur={start:i,ids:[]};out.push(cur);}
+    cur.ids.push(id);
+  });
+  return out;
+}
+/* 묶음의 종류와 점수. 조커는 놓인 자리의 수가 된다 */
+function readSet(list){
+  if(list.length<3)return null;
+  const t=list.map(i=>tiles[i]), len=t.length, real=t.map((x,i)=>({...x,i})).filter(x=>!isJ(x));
+  if(!real.length)return null;
+  const out=[], f=real[0], start=f.n-f.i;
+  if(real.every(x=>x.c===f.c&&x.n-x.i===start)&&start>=1&&start+len-1<=13)out.push({type:"연속",value:len*start+len*(len-1)/2});
+  if(len<=4&&real.every(x=>x.n===f.n)&&new Set(real.map(x=>x.c)).size===real.length)out.push({type:"같은 수",value:f.n*len});
+  return out.sort((a,b)=>b.value-a.value)[0]||null;
+}
+const validType=list=>readSet(list)?.type||null;
+const allValid=()=>segments().every(s=>validType(s.ids));
+const snap=()=>JSON.stringify({board,rack});
+function restore(s){const o=JSON.parse(s);board=o.board;rack=o.rack;}
+
+function place(list,zone,idx){
+  if(busy)return;
+  const before=snap(), b=board.slice(), r=rack.slice(), dest=zone==="board"?b:r;
+  const fail=t=>{msg=t;sel.clear();render();};
+  if(zone==="rack"&&list.some(i=>locked.has(i)))return fail("바닥에 있던 타일은 가져올 수 없어요.");
+  const other=dest[idx];
+  if(list.length===1&&other!==null&&other!==list[0]){ /* 자리 바꾸기 */
+    const id=list[0], src=b.includes(id)?b:r, j=src.indexOf(id);
+    if(src===r&&locked.has(other))return fail("바닥에 있던 타일은 가져올 수 없어요.");
+    dest[idx]=id;src[j]=other;
+  }else{
+    let together=null;
+    for(const a of [b,r]){
+      const at=list.map(id=>a.indexOf(id)).sort((x,y)=>x-y);
+      if(at[0]>=0&&at.every((v,k)=>v===at[0]+k&&Math.floor(v/COLS)===Math.floor(at[0]/COLS)))together=at.map(v=>a[v]);
+    }
+    for(const a of [b,r])a.forEach((x,i)=>{if(list.includes(x))a[i]=null;});
+    const row=Math.floor(idx/COLS)*COLS, col=idx%COLS, len=list.length;
+    let start=-1;
+    for(let c=col;c>col-len&&start<0;c--){
+      if(c<0||c+len>COLS)continue;
+      if(dest.slice(row+c,row+c+len).every(x=>x===null))start=row+c;
+    }
+    if(start<0)return fail("그 자리는 좁아요. 빈칸이 더 넓은 곳에 놓아 주세요.");
+    const sorted=together||(list.some(i=>isJ(tiles[i]))?list:null)||list.slice().sort((x,y)=>tiles[x].n-tiles[y].n||tiles[x].c-tiles[y].c);
+    sorted.forEach((id,k)=>dest[start+k]=id);
+  }
+  board=b;rack=r;sel.clear();msg="";
+  ensureRoom();
+  if(snap()!==before)history.push(before);
+  afterMove();render();
+}
+function ensureRoom(){ /* 정말 자리가 없을 때만 줄을 늘린다 */
+  const rows=board.length/COLS;let room=false;
+  for(let r=0;r<rows&&!room;r++){let n=0;for(let c=0;c<COLS;c++){n=board[r*COLS+c]===null?n+1:0;if(n>=3)room=true;}}
+  if(!room)board.push(...Array(COLS).fill(null));
+  if(!rack.includes(null))rack.push(...Array(COLS).fill(null));
+}
+/* 바닥은 처음 상태로, 받침대는 지금 정렬한 모양 그대로 */
+let slotOf={};
+function mergeRack(now,start){
+  const mine=new Set(ids(start)), out=now.map(x=>x!==null&&mine.has(x)?x:null);
+  while(out.length<start.length)out.push(null);
+  start.forEach((id,i)=>{
+    if(id===null||out.includes(id))return;
+    const at=[slotOf[id],i].find(k=>k!==undefined&&out[k]===null); /* 마지막으로 있던 칸 우선 */
+    if(at!==undefined)out[at]=id;else putOne(out,id);
+  });
+  return out;
+}
+function backToStart(s){const o=JSON.parse(s);rack=mergeRack(rack,o.rack);board=o.board;}
+function putLast(a,id){ /* 새 타일은 맨 뒤에: 정렬한 틈에 끼지 않게 */
+  let last=-1;a.forEach((x,i)=>{if(x!==null)last=i;});
+  if(last+1<a.length)a[last+1]=id;else putOne(a,id);
+}
+function sortRack(byRun){
+  if(busy)return;
+  const list=ids(rack).sort((x,y)=>{const a=tiles[x],b=tiles[y];return byRun?a.c-b.c||a.n-b.n:a.n-b.n||a.c-b.c;});
+  history.push(snap());
+  const out=empty(2);
+  const gaps=new Set(list.map(i=>byRun?tiles[i].c:tiles[i].n)).size;
+  let at=0,prev;
+  list.forEach(id=>{const k=byRun?tiles[id].c:tiles[id].n;if(prev!==undefined&&k!==prev&&list.length+gaps<=out.length)at++;prev=k;out[at++]=id;});
+  while(out.length%COLS)out.push(null);
+  for(let i=0;i<out.length;i++)if(out[i]===undefined)out[i]=null;
+  rack=out;sel.clear();render();
+}
+
+function drawGrid(el,a,zone){
+  el.innerHTML="";
+  const mark={};
+  if(zone==="board")segments(a).forEach(s=>{const ok=validType(s.ids)?"ok":"bad";s.ids.forEach((_,k)=>mark[s.start+k]=ok);});
+  a.forEach((id,i)=>{
+    const cell=document.createElement(id===null?"button":"div");
+    cell.className="cell "+(mark[i]||"");cell.dataset.z=zone;cell.dataset.i=i;
+    if(id===null){
+      cell.type="button";cell.tabIndex=sel.size?0:-1;
+      cell.setAttribute("aria-label",`${zone==="board"?"바닥":"받침대"} ${Math.floor(i/COLS)+1}줄 ${i%COLS+1}칸`);
+    }else{
+      const t=tiles[id], b=document.createElement("button");
+      b.type="button";b.dataset.id=id;
+      b.className=`tile c${t.c}`+(sel.has(id)?" sel":"")+(fresh.has(id)?" new":"")+(mode==="puz"&&hintStep>0&&hintData.tile===id?" hint":"");
+      b.innerHTML=face(t);
+      b.setAttribute("aria-label",label(t));b.setAttribute("aria-pressed",sel.has(id));
+      cell.append(b);
+    }
+    el.append(cell);
+  });
+}
+
+/* 누르기와 끌기 */
+let drag=null, justDragged=false;
+document.addEventListener("pointerdown",e=>{
+  justDragged=false;
+  const b=e.target.closest(".grid button[data-id]");
+  if(b&&e.button===0&&!busy)drag={id:+b.dataset.id,x:e.clientX,y:e.clientY,ghost:null};
+});
+document.addEventListener("pointermove",e=>{
+  if(!drag)return;
+  if(!drag.ghost){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+    drag.list=sel.has(drag.id)?[...sel]:[drag.id];
+    drag.ghost=document.createElement("div");drag.ghost.className="ghost";
+    drag.ghost.innerHTML=drag.list.map(i=>tileHTML(val(i))).join("");
+    document.body.append(drag.ghost);
+  }
+  drag.ghost.style.left=e.clientX-15+"px";drag.ghost.style.top=e.clientY-50+"px";
+});
+function endDrag(e,cancel){
+  if(!drag)return;
+  const d=drag;drag=null;
+  if(!d.ghost)return;
+  d.ghost.remove();justDragged=true;
+  if(cancel)return;
+  const z=document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-z]");
+  if(z)place(d.list,z.dataset.z,+z.dataset.i);
+}
+document.addEventListener("pointerup",e=>endDrag(e,false));
+document.addEventListener("pointercancel",e=>endDrag(e,true));
+document.addEventListener("click",e=>{
+  const t=e.target.closest(".grid button");
+  if(!t||busy)return;
+  if(justDragged){justDragged=false;return;}
+  if(t.dataset.id!==undefined){const id=+t.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);msg="";render();}
+  else if(sel.size)place([...sel],t.dataset.z,+t.dataset.i);
+});
+
+function clearPlay(){runId++;stopClock();slotOf={};tiles=[];board=empty(6);rack=empty(2);locked=new Set();fresh=new Set();sel=new Set();history=[];busy=false;msg="";$("cover").hidden=true;}
+function show(which){
+  if(which!=="play")$("timer").hidden=true;
+  $("home").hidden=which!=="home";$("setup").hidden=which!=="setup";$("play").hidden=which!=="play";
+  $("homeBtn").hidden=which==="home";
+  $("teacher").hidden=!(which==="play"&&mode==="puz");
+  $("crumb").textContent={home:"",tut:"게임 방법",puz:"루미큐브 퍼즐",vs:"대결하기"}[mode];
+  fitted="";$("vsResume").hidden=!load("rummi-game",null);
+}
+function afterMove(){
+  if(mode==="puz"&&isCleared()){solved[level]=true;save("rummi-solved",solved);}
+  if(mode==="tut"&&TUT[step].goal&&TUT[step].goal())tutDone.add(step);
+}
+const isCleared=()=>ids(rack).length===0&&allValid();
+
+/* ---------- 게임 방법 ---------- */
+const boardSum=()=>segments().reduce((a,s)=>a+(readSet(s.ids)?.value||0),0);
+const left=n=>()=>ids(rack).length===n&&allValid();
+const TUT=[
+ {pre:"준비",name:"타일",text:"1~13의 수가 네 가지 색으로 2장씩 104장, 그리고 조커 2장이 있어요.",board:"빨1-13 / 파1-13 / 검1-13 / 주1-13",rack:"조커, 조커"},
+ {pre:"묶음1",name:"연속",text:"같은 색의 이어지는 수 3장 이상이 한 묶음이에요. 빨강 3, 4, 5를 바닥에 왼쪽부터 순서대로 놓아 보세요.",board:"",rack:"빨4, 파6, 빨5, 빨3",goal:left(1)},
+ {pre:"묶음2",name:"같은 수",text:"서로 다른 색의 같은 수 3장 또는 4장도 한 묶음이에요. 8 묶음을 만들어 보세요.",board:"",rack:"빨8, 빨9, 파8, 검8",goal:left(1)},
+ {pre:"행동1",name:"첫 등록",text:"처음 낼 때는 내 타일로만 만든 묶음의 수를 더해 30점 이상이어야 해요. 30점 이상이 되게 내려놓아 보세요.",board:"",rack:"검2, 검3, 검4, 빨10, 파10, 검10",goal:()=>allValid()&&boardSum()>=30},
+ {pre:"행동2",name:"나누기",text:"등록한 뒤에는 바닥을 다시 짤 수 있어요. 검정 3~7을 둘로 나누어 검정 5를 넣어 보세요.",board:"검3-7",rack:"검5",goal:left(0)},
+ {pre:"행동3",name:"가져와 만들기",text:"4장 묶음에서 1장을 빼도 3장이 남아요. 바닥의 파랑 4를 옮겨 내 타일과 새 묶음을 만들어 보세요.",board:"4(빨파검주)",rack:"파5, 파6",goal:left(0)},
+ {pre:"조커",name:"조커",text:"조커(★)는 아무 타일이나 대신해요. 빨강 5와 7 사이에 조커를 놓아 보세요. 남은 조커는 30점 벌점이에요.",board:"",rack:"빨5, 조커, 빨7",goal:left(0)},
+ {pre:"게임종료",name:"모두 내기",text:"받침대의 타일을 먼저 모두 내려놓으면 이겨요. 남은 타일 2장을 내 보세요.",board:"빨7-9 / 11(빨파검)",rack:"빨10, 주11",goal:left(0)}];
+let step=0, tutDone=new Set();
+function startTut(i){
+  clearPlay();mode="tut";step=i;
+  parseList(TUT[i].board).forEach(s=>putSet(board,s.map(newTile)));
+  parseList(TUT[i].rack).flat().forEach(t=>putOne(rack,newTile(t)));
+  locked=new Set(ids(board));grow(board,i?4:6);board=i?board.slice(0,4*COLS):board;
+  show("play");render();
+}
+
+/* ---------- 퍼즐 ---------- */
+let pos=load("rummi-pos",{}), solved=load("rummi-solved",{}), notes=load("rummi-notes",{}), level=0, teacher=false, hintStep=0, hintData;
+const unlocked=i=>teacher||i===0||solved[i-1]||solved[i];
+function shortSets(){
+  const out=[];
+  for(let c=0;c<4;c++)for(let len=3;len<=5;len++)for(let a=1;a+len<=14;a++)out.push(Array.from({length:len},(_,i)=>[c,a+i]));
+  for(let n=1;n<=13;n++)for(let m=1;m<16;m++){const g=[0,1,2,3].filter(c=>m>>c&1);if(g.length>=3)out.push(g.map(c=>[c,n]));}
+  return out;
+}
+function makeHint(){
+  const have=new Set(tiles.map(t=>t.c+"-"+t.n)), cand=shortSets().filter(s=>s.every(x=>have.has(x[0]+"-"+x[1])));
+  const has=(s,t)=>s.some(x=>x[0]===t.c&&x[1]===t.n), onRack=new Set(ids(rack));
+  const rank=tiles.map((t,id)=>({t,id,k:cand.filter(s=>has(s,t)).length})).sort((a,b)=>a.k-b.k||(onRack.has(b.id)-onRack.has(a.id)));
+  const sol=parseList2(PUZZLES[level][2]), first=rank[0], s1=sol.find(s=>has(s,first.t));
+  let s2;for(const r of rank){s2=sol.find(s=>s!==s1&&has(s,r.t));if(s2)break;}
+  return {tile:first.id,k:first.k,s1,s2};
+}
+const parseList2=s=>s.split(" / ").map(parse);
+function startPuz(i){
+  clearPlay();mode="puz";level=i;hintStep=0;
+  parseList2(PUZZLES[i][0]).forEach(s=>putSet(board,s.map(newTile)));
+  PUZZLES[i][1].split(", ").forEach(s=>putOne(rack,newTile(parse(s)[0])));
+  locked=new Set(ids(board));
+  const used=Math.ceil((board.reduce((m,x,k)=>x===null?m:k,0)+1)/COLS);
+  board=board.slice(0,Math.max(5,used+2)*COLS);
+  hintData=makeHint();
+  const p=pos[i], all=a=>ids(a).sort((x,y)=>x-y).join();
+  if(p&&all(p.board.concat(p.rack))===all(board.concat(rack))){board=p.board.slice();rack=p.rack.slice();}
+  save("rummi-last",{mode:"puz",level:i});show("play");render();
+}
+
+/* ---------- 대결 ---------- */
+const cfg={opp:"cpu",lvl:"2",first:"0",time:"60",num:"2"};
+const pname=p=>V.cpu?(p?"컴퓨터":"나"):`${p+1}P`;
+const nextPlayer=p=>(p+1)%V.racks.length;
+function startVs(){
+  clearPlay();mode="vs";
+  const deck=[];for(let k=0;k<2;k++)for(let c=0;c<4;c++)for(let n=1;n<=13;n++)deck.push(newTile([c,n]));
+  deck.push(newTile([4,0]),newTile([4,0]));
+  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+  const count=cfg.opp==="cpu"?2:+cfg.num;
+  const racks=Array.from({length:count},()=>{const a=empty(2);deck.splice(0,14).forEach(id=>putOne(a,id));return a;});
+  V={cpu:cfg.opp==="cpu",lvl:+cfg.lvl,deck,racks,melded:Array(count).fill(false),turn:+(cfg.opp==="cpu"?cfg.first:0),passes:0,over:null,start:null,note:"",limit:+cfg.time,left:+cfg.time,penalty:""};
+  show("play");beginTurn();
+}
+function beginTurn(){
+  const p=V.turn;sel.clear();history=[];msg="";
+  locked=new Set(ids(board));V.left=V.limit;stopClock();
+  if(V.cpu&&p===1){
+    busy=true;rack=V.racks[0];msg=(V.penalty?V.penalty+" ":"")+"컴퓨터가 생각하고 있어요…";render();
+    const my=runId;setTimeout(()=>{if(my===runId)cpuTurn();},900);
+    return;
+  }
+  busy=false;rack=V.racks[p];V.start=snap();msg=V.note;render();
+  if(!V.cpu){
+    $("coverT").textContent=`${pname(p)} 차례`;
+    $("coverP").textContent=(V.note?V.note+" ":"")+"화면을 넘겨 주세요.";
+    $("cover").hidden=false;
+  }else startClock();
+}
+/* ---------- 모래시계 ---------- */
+function stopClock(){clearInterval(ticker);ticker=null;}
+function drawClock(){
+  const on=mode==="vs"&&V&&!V.over&&V.limit>0&&!(V.cpu&&V.turn===1)&&!$("play").hidden;
+  $("timer").hidden=!on;if(!on)return;
+  const left=Math.max(0,Math.ceil(V.left)), f=Math.max(0,V.left/V.limit);
+  $("clock").textContent=`${left/60|0}:${String(left%60).padStart(2,"0")}`;
+  $("timer").classList.toggle("low",left<=10);
+  $("sandTop").setAttribute("y",12-8*f);$("sandTop").setAttribute("height",8*f);
+  $("sandBot").setAttribute("y",25-8*(1-f));$("sandBot").setAttribute("height",8*(1-f));
+}
+function startClock(){
+  stopClock();drawClock();
+  if(!V.limit)return;
+  const my=runId, end=Date.now()+V.left*1000;let shown=Math.ceil(V.left);
+  ticker=setInterval(()=>{
+    if(my!==runId||mode!=="vs"||V.over)return stopClock();
+    V.left=(end-Date.now())/1000;drawClock();
+    if(Math.ceil(V.left)!==shown){shown=Math.ceil(V.left);keep();}
+    if(V.left<=0){stopClock();timeUp();}
+  },200);
+}
+/* 이번 차례에 낸 결과가 규칙에 맞는지. 맞으면 null, 아니면 이유 */
+function turnProblem(){
+  const added=ids(board).filter(i=>!locked.has(i)), p=V.turn;
+  if(!added.length)return "내려놓은 타일이 없어요. 낼 수 없으면 ‘한 장 가져오기’를 누르세요.";
+  if(!allValid())return "빨간 줄 묶음을 먼저 바르게 고쳐 주세요.";
+  if(!V.melded[p]){
+    const key=s=>s.slice().sort((a,b)=>a-b).join();
+    const old=new Set(segments(JSON.parse(V.start).board).map(s=>key(s.ids)));
+    let sum=0;
+    for(const s of segments()){
+      if(s.ids.every(i=>!locked.has(i)))sum+=readSet(s.ids).value;
+      else if(!old.has(key(s.ids)))return "첫 등록 때는 바닥의 타일을 쓰거나 이어 붙일 수 없어요.";
+    }
+    if(sum<30)return `첫 등록은 30점 이상이어야 해요. 지금은 ${sum}점이에요.`;
+  }
+  return null;
+}
+function tableChanged(){
+  const sig=a=>segments(a).map(s=>s.ids.join()).sort().join("/");
+  return sig(board)!==sig(JSON.parse(V.start).board);
+}
+function timeUp(){
+  if(drag){drag.ghost?.remove();drag=null;}
+  sel.clear();
+  if(!turnProblem())return humanEnd();
+  const p=V.turn, penalty=tableChanged()?3:1;
+  backToStart(V.start);
+  let got=0;for(;got<penalty&&V.deck.length;got++)putLast(rack,V.deck.pop());
+  V.passes=got?0:V.passes+1;
+  V.note=V.penalty=`⏳ 시간 초과! ${pname(p)}${V.cpu?"는":"가"} ${penalty===3?"바닥을 되돌리고 ":""}${got}장을 가져갔어요.`;
+  fresh=new Set();V.racks[p]=rack;
+  if(V.passes>=V.racks.length)return endGame(null);
+  V.turn=nextPlayer(p);beginTurn();
+}
+function finishTurn(){
+  const p=V.turn;V.racks[p]=rack;
+  if(ids(rack).length===0)return endGame(p);
+  V.turn=nextPlayer(p);beginTurn();
+}
+function endGame(winner){
+  stopClock();
+  const sum=a=>ids(a).reduce((s,i)=>s+(isJ(tiles[i])?30:tiles[i].n),0), s=V.racks.map(sum);
+  if(winner===null){const low=Math.min(...s);winner=s.filter(x=>x===low).length>1?-1:s.indexOf(low);}
+  V.over={winner,s};busy=true;sel.clear();msg="게임 종료";rack=V.racks[V.cpu?0:Math.max(winner,0)];render();
+}
+function humanEnd(){
+  const why=turnProblem();
+  if(why){msg=why;render();return;}
+  const p=V.turn, added=ids(board).filter(i=>!locked.has(i));
+  V.melded[p]=true;V.passes=0;V.penalty="";
+  V.note=`${pname(p)}${V.cpu?"는":"가"} ${added.length}장을 냈어요.`;
+  fresh=new Set(added);finishTurn();
+}
+function humanDraw(){
+  backToStart(V.start);const p=V.turn;V.penalty="";
+  if(V.deck.length){putLast(rack,V.deck.pop());V.passes=0;V.note=`${pname(p)}${V.cpu?"는":"가"} 한 장 가져갔어요.`;}
+  else{V.passes++;V.note=`${pname(p)}${V.cpu?"는":"가"} 차례를 넘겼어요.`;}
+  fresh=new Set();V.racks[p]=rack;
+  if(V.passes>=V.racks.length)return endGame(null);
+  V.turn=nextPlayer(p);beginTurn();
+}
+/* 원하는 묶음 목록대로 바닥을 바꾸되, 그대로인 묶음은 자리를 지킨다 */
+function layout(want){
+  const rest=want.slice(), keep=new Set(), moved=[];
+  for(const s of segments()){
+    let k=rest.findIndex(w=>w.length===s.ids.length&&w.every((id,i)=>id===s.ids[i]));
+    if(k>=0){rest.splice(k,1);s.ids.forEach((_,i)=>keep.add(s.start+i));}
+  }
+  board=board.map((x,i)=>keep.has(i)?x:null);
+  rest.forEach(w=>putSet(board,w));
+}
+function cpuTurn(){
+  const hand=ids(V.racks[1]), segs=segments().map(s=>s.ids.slice()), boardIds=ids(board);
+  let want=null;
+  const build=(sets,pools)=>sets.map(s=>s.map(([c,n])=>{
+    for(const pool of pools){const k=pool.findIndex(i=>tiles[i].c===c&&tiles[i].n===n);if(k>=0)return pool.splice(k,1)[0];}
+  }));
+  if(!V.melded[1]){
+    /* 조커 없이 30점이 되면 조커는 아껴 둔다 */
+    for(const pick of [hand.filter(i=>!isJ(tiles[i])),hand]){
+      const r=solve([],pick.map(val),"value");if(!r||!r.used)continue;
+      const sets=build(r.sets,[pick.slice()]);
+      if(sets.reduce((a,s)=>a+readSet(s).value,0)>=30){want=segs.concat(sets);V.melded[1]=true;break;}
+    }
+  }else if(V.lvl===3){
+    let r=solve(boardIds.map(val),hand.map(val));
+    /* 남는 것이 조커뿐이면 조커까지 내고 끝낸다 */
+    if(r&&hand.length-r.used>0&&r.used-r.jokers===hand.filter(i=>!isJ(tiles[i])).length)r=solve(boardIds.map(val),hand.map(val),"count",500);
+    if(r&&r.used>0){
+      /* 같은 구성의 묶음은 원래 타일을 그대로 둔다 */
+      const sig=l=>l.map(([c,n])=>c*20+n).sort((a,b)=>a-b).join(), todo=r.sets.slice(), kept=[], pool=boardIds.slice();
+      segs.forEach(s=>{const k=todo.findIndex(t=>sig(t)===sig(s.map(val)));if(k>=0){todo.splice(k,1);kept.push(s);s.forEach(i=>pool.splice(pool.indexOf(i),1));}});
+      want=kept.concat(build(todo,[pool,hand.slice()]));
+    }
+  }else{
+    const pool=hand.slice(), reals=hand.filter(i=>!isJ(tiles[i])).length;
+    let r=solve([],hand.map(val));
+    if(r&&r.used-r.jokers===reals)r=solve([],hand.map(val),"count",500);
+    const own=r?build(r.sets,[pool]):[];
+    const out=segs.map(s=>s.slice());let added=0;
+    if(V.lvl===2)for(let again=true;again;){
+      again=false;
+      const onlyJokers=pool.every(i=>isJ(tiles[i]));
+      for(const id of pool.slice())for(const s of out){
+        if(!pool.includes(id)||(isJ(tiles[id])&&!onlyJokers))continue;
+        const tries=[[...s,id],[id,...s]];
+        const ok=tries.find(t=>validType(t));
+        if(ok){s.splice(0,s.length,...ok);pool.splice(pool.indexOf(id),1);added++;again=true;break;}
+      }
+    }
+    if(own.length||added)want=out.concat(own);
+  }
+  if(want){
+    layout(want);
+    const played=ids(board).filter(i=>!locked.has(i));
+    V.racks[1]=V.racks[1].map(x=>played.includes(x)?null:x);
+    fresh=new Set(played);V.passes=0;V.note=`컴퓨터가 ${played.length}장을 냈어요. (분홍색 타일)`;
+    
+  }else{
+    fresh=new Set();
+    if(V.deck.length){putLast(V.racks[1],V.deck.pop());V.passes=0;V.note="컴퓨터가 한 장 가져갔어요.";}
+    else{V.passes++;V.note="컴퓨터가 차례를 넘겼어요.";}
+    if(V.passes>=2)return endGame(null);
+  }
+  if(V.penalty){V.note=V.penalty+" "+V.note;V.penalty="";}
+  if(ids(V.racks[1]).length===0)return endGame(1);
+  V.turn=0;beginTurn();
+}
+
+/* ---------- 저장해 두기: 새로 열어도 그대로 ---------- */
+function keep(){
+  if(mode==="puz"){pos[level]={board,rack};save("rummi-pos",pos);}
+  if(mode==="vs"&&V){
+    if(V.over){save("rummi-game",null);save("rummi-last",null);return;}
+    save("rummi-game",{tiles,board,rack,V,fresh:[...fresh]});save("rummi-last",{mode:"vs"});
+  }
+}
+function resume(){
+  const g=load("rummi-game",null);if(!g)return;
+  clearPlay();mode="vs";tiles=g.tiles;board=g.board;V=g.V;fresh=new Set(g.fresh);show("play");
+  if(V.cpu&&V.turn===1){beginTurn();return;}
+  V.limit=V.limit||0;rack=g.rack;locked=new Set(ids(JSON.parse(V.start).board));msg="";render();
+  if(V.cpu)startClock();
+  if(!V.cpu){$("coverT").textContent=`${pname(V.turn)} 차례`;$("coverP").textContent="화면을 넘겨 주세요.";$("cover").hidden=false;}
+}
+/* ---------- 화면 높이에 맞추기 ---------- */
+let fitted="";
+function fit(){
+  if($("play").hidden)return;
+  const b=$("board"), r=$("rack"), rows=(board.length+rack.length)/COLS;
+  b.style.width=r.style.width="";
+  const wide=b.getBoundingClientRect().width;
+  const other=$("extra").getBoundingClientRect().top+scrollY-b.offsetHeight-r.offsetHeight;
+  const cellH=(innerHeight-other-6-rows*2-16)/rows;
+  const cw=Math.max(23,Math.min((wide-8-26)/COLS,cellH*4/5,48));
+  b.style.width=r.style.width=Math.floor(cw*COLS+26+8)+"px";
+  fitted=board.length+","+rack.length;
+}
+addEventListener("resize",fit);
+addEventListener("DOMContentLoaded",()=>{fitted="";fit();}); /* 상단 바가 생긴 뒤 다시 맞춤 */
+/* ---------- 화면 그리기 ---------- */
+function render(){
+  if(mode==="home")return;
+  const tabs=$("tabs"), tut=mode==="tut", puz=mode==="puz", vs=mode==="vs";
+  tabs.hidden=vs;tabs.className=puz?"levels":"";tabs.innerHTML="";
+  if(!vs)(puz?PUZZLES:TUT).forEach((x,i)=>{
+    const b=document.createElement("button");b.type="button";
+    if(puz){b.textContent=unlocked(i)?i+1:"🔒";b.disabled=!unlocked(i);if(solved[i])b.className="done";b.setAttribute("aria-label",`${i+1}번 문제${solved[i]?" (풀었음)":""}`);if(solved[i])b.textContent+="✓";}
+    else{b.innerHTML=`<small>${x.pre}</small>${x.name}`;if(tutDone.has(i))b.className="done";}
+    b.setAttribute("aria-selected",i===(puz?level:step));
+    b.onclick=()=>puz?startPuz(i):startTut(i);
+    tabs.append(b);
+  });
+  if(!vs&&!puz)tabs.children[step]?.scrollIntoView({inline:"nearest",block:"nearest"});
+  $("info").innerHTML=tut?`<p><b>${TUT[step].pre} · ${TUT[step].name}</b> ${TUT[step].text}</p>`
+    :puz?`<p><b>${level+1}번</b> 받침대의 타일을 모두 내려놓으세요. 바닥 타일은 가져올 수 없어요.</p>`
+    :`<p><b>${pname(V.turn)} 차례</b> · 내 ${ids(rack).length}장 · ${V.cpu?`컴퓨터 ${ids(V.racks[1]).length}장`:V.racks.map((r,i)=>i===V.turn?"":`${pname(i)} ${ids(r).length}장`).filter(Boolean).join(" · ")} · 더미 ${V.deck.length}장 · ${V.melded[V.cpu?0:V.turn]?"등록 완료":"첫 등록 전(30점)"}</p>`;
+  rack.forEach((id,i)=>{if(id!==null)slotOf[id]=i;});
+  drawGrid($("board"),board,"board");drawGrid($("rack"),rack,"rack");
+  const bad=segments().filter(s=>!validType(s.ids)).length;
+  const done=tut&&tutDone.has(step)&&TUT[step].goal(), clear=puz&&isCleared();
+  $("status").textContent=msg||(clear?"🎉 성공! 모두 내려놓았어요.":done?"✓ 잘했어요!":bad?`빨간 줄: 아직 바르지 않은 묶음 ${bad}개`:"");
+  $("status").style.color=(clear||done)?"var(--ok)":"";
+  $("endTurn").hidden=$("draw").hidden=!vs||!!V.over;
+  $("endTurn").disabled=$("draw").disabled=busy;
+  $("draw").textContent=vs&&!V.deck.length?"차례 넘기기":"한 장 가져오기";
+  $("undo").disabled=!history.length||busy;
+  $("reset").disabled=busy;
+  $("reset").textContent=vs?"이번 차례 되돌리기":"처음부터";
+  $("reset").hidden=!!(vs&&V.over);
+  $("hintBtn").hidden=!puz;
+  $("hintBtn").disabled=hintStep>=3;
+  $("hintBtn").textContent=hintStep>=3?"💡 힌트 끝":`💡 힌트 ${hintStep+1}`;
+  $("next").hidden=!((tut&&step<TUT.length-1&&(!TUT[step].goal||done))||(clear&&level<PUZZLES.length-1));
+  renderExtra(clear);
+  if(fitted!==board.length+","+rack.length)fit();
+  drawClock();
+  keep();
+}
+function renderExtra(clear){
+  const x=$("extra");x.innerHTML="";
+  const box=(html,cls="")=>{const d=document.createElement("div");d.className="box "+cls;d.innerHTML=html;x.append(d);return d;};
+  if(mode==="puz"){
+    const mini=s=>`<span class="mini">${s.map(tileHTML).join("")}</span>`, t=tiles[hintData.tile];
+    if(hintStep>0)box(`<b>힌트 1</b> 반짝이는 <b>${NAMES[t.c]} ${t.n}</b>부터 따져 보세요. 이 타일이 들어갈 수 있는 3~5장 묶음 후보는 <b>${hintData.k}가지</b>예요.`);
+    if(hintStep>1)box(`<b>힌트 2</b> 정답에는 이 묶음이 있어요. ${mini(hintData.s1)}`);
+    if(hintStep>2&&hintData.s2)box(`<b>힌트 3</b> 이 묶음도 있어요. ${mini(hintData.s2)}`);
+    if(clear){
+      const d=box(`<p><b>어느 타일부터 따졌고, 왜 그 타일이었나요?</b></p><textarea></textarea><p class="sub">적은 글은 이 기기에만 저장되고 선생님께 전송되지 않아요.</p>`,"win");
+      const ta=d.querySelector("textarea");ta.value=notes[level]||"";
+      ta.oninput=()=>{notes[level]=ta.value;save("rummi-notes",notes);};
+    }
+  }
+  if(mode==="vs"&&V.over){
+    const {winner,s}=V.over;
+    const title=winner<0?"비겼어요":`${pname(winner)} 승리! 🎉`;
+    const d=box(`<h2>${title}</h2><p>남은 타일의 합 — ${s.map((v,i)=>`${pname(i)} ${v}점`).join(", ")}</p><button class="btn primary">다시 하기</button>`,"win");
+    d.querySelector("button").onclick=startVs;
+  }
+}
+
+/* ---------- 버튼 ---------- */
+function goHome(){clearPlay();mode="home";save("rummi-last",null);show("home");}
+$("homeBtn").onclick=goHome;
+$("pickTut").onclick=()=>startTut(0);
+$("pickPuz").onclick=()=>{const i=PUZZLES.findIndex((_,k)=>!solved[k]);startPuz(i<0?0:i);};
+$("pickVs").onclick=()=>{clearPlay();mode="vs";show("setup");};
+document.querySelectorAll(".seg").forEach(seg=>seg.onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  cfg[seg.dataset.key]=b.dataset.v;
+  seg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  $("optLvl").hidden=$("optFirst").hidden=cfg.opp==="two";
+  $("optNum").hidden=cfg.opp!=="two";
+});
+$("vsStart").onclick=startVs;
+$("vsResume").onclick=resume;
+$("coverBtn").onclick=()=>{$("cover").hidden=true;if(mode==="vs"&&!V.over)startClock();};
+$("sortRun").onclick=()=>sortRack(true);
+$("sortGroup").onclick=()=>sortRack(false);
+$("endTurn").onclick=humanEnd;
+$("draw").onclick=humanDraw;
+$("undo").onclick=()=>{if(history.length&&!busy){restore(history.pop());sel.clear();msg="";render();}};
+$("reset").onclick=()=>{
+  if(mode==="tut")startTut(step);
+  else if(mode==="puz"){const h=hintStep,mine=rack,memo=slotOf;delete pos[level];startPuz(level);slotOf=memo;rack=mergeRack(mine,rack);hintStep=h;render();}
+  else{backToStart(V.start);history=[];sel.clear();msg="";render();}
+};
+$("hintBtn").onclick=()=>{hintStep=Math.min(3,hintStep+1);render();};
+$("next").onclick=()=>{mode==="tut"?startTut(step+1):startPuz(level+1);scrollTo({top:0});};
+$("teacher").onclick=e=>{teacher=!teacher;e.target.classList.toggle("on",teacher);e.target.textContent=teacher?"교사 모드 켜짐":"교사 모드";render();};
+document.querySelectorAll(".preview").forEach(p=>p.innerHTML=parseList(p.dataset.p).flat().map(tileHTML).join(""));
+const last=load("rummi-last",null);
+if(last?.mode==="puz"&&PUZZLES[last.level])startPuz(last.level);
+else if(last?.mode==="vs")resume();
+</script>
+</body>
+</html>

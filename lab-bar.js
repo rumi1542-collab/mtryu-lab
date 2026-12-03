@@ -13,7 +13,7 @@
     { id: 'math', name: '대수 기하 실험실', href: 'https://rumi1542-collab.github.io/mathoperation/' },
     { id: 'stat', name: '통계 실험실',      href: 'https://dataandstat.vercel.app/' },
     { id: 'prob', name: '확률 실험실',      href: 'https://mtryu-lab.vercel.app/probability/' },
-    { id: 'game', name: '게임 수학 실험실', href: 'https://mancala-tutorial.vercel.app/' }
+    { id: 'game', name: '게임 수학 실험실', href: 'https://mtryu-lab.vercel.app/game/' }
   ];
 
   /* ── 내 정보 ──────────────────────────────────────────────────────────
@@ -82,6 +82,7 @@
       var x = new URL(u); x.hash = '';
       if (x.protocol !== 'https:') return null;
       if (x.origin === HOME_ORIGIN) return x.href;
+      if (x.origin === 'https://mancala-tutorial.vercel.app') return x.href;   // 만칼라는 게임 수학 실험실의 한 활동이에요
       for (var i = 0; i < LABS.length; i++) {
         var l = new URL(LABS[i].href);
         if (x.origin === l.origin && (l.pathname === '/' || x.pathname.indexOf(l.pathname.replace(/\/$/, '')) === 0)) return x.href;
@@ -133,6 +134,7 @@
     if (h === 'dataandstat.vercel.app') return 'stat';
     if (h === 'mancala-tutorial.vercel.app') return 'game';
     if (h === 'mtryu-lab.vercel.app' && p.indexOf('/probability') === 0) return 'prob';
+    if (h === 'mtryu-lab.vercel.app' && p.indexOf('/game') === 0) return 'game';
     if (h === 'mtryu-lab.vercel.app' && p.indexOf('/geometry') === 0) return 'math';   // 회전체 탐구(/geometry/rotation/)도 대수 기하 실험실
     return '';
   }
@@ -146,6 +148,7 @@
     if (h.indexOf('dataandstat') === 0) return 'stat';
     if (h.indexOf('mancala') === 0) return 'game';
     if (h.indexOf('github.io') > 0) return 'math';
+    if (p.indexOf('/game') === 0) return 'game';
     if (p.indexOf('/geometry') === 0) return 'math';   // 접속 집계에서도 대수 기하 실험실로 세요
     if (p.indexOf('/probability/river') === 0) return 'river';
     if (p.indexOf('/probability/coin') === 0) return 'coin';
