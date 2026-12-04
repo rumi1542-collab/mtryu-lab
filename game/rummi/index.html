@@ -82,6 +82,11 @@ header .btn{padding:3px 9px;font-size:.82rem}
 .bar .btn{padding:4px 9px;font-size:.82rem}
 .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
 .box.win{border:2px solid var(--pink)}
+ .name{display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700}
+.name span{width:2.2em}
+.name input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.turn{font-family:'Jua','Gowun Dodum',sans-serif;font-size:clamp(1.6rem,7vw,2.4rem);line-height:1.2;color:var(--main);overflow-wrap:anywhere}
+#coverT{font-size:clamp(2.6rem,13vw,5rem);line-height:1.2;color:var(--main);overflow-wrap:anywhere}
 textarea{width:100%;min-height:64px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
 #cover{position:fixed;inset:0;background:var(--bg);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
 </style>
@@ -113,6 +118,7 @@ textarea{width:100%;min-height:64px;font:inherit;color:var(--ink);background:var
       <p class="sub">14장씩 갖고 시작해요. 첫 등록은 30점 이상, 조커는 2장이에요.</p>
       <div><b>누구와 할까요?</b><div class="seg" data-key="opp"><button data-v="cpu" aria-pressed="true">컴퓨터와 대결</button><button data-v="two" aria-pressed="false">친구와 대결<small>2~4명, 한 기기를 돌려요</small></button></div></div>
       <div id="optNum" hidden><b>몇 명이 할까요?</b><div class="seg" data-key="num"><button data-v="2" aria-pressed="true">2명</button><button data-v="3" aria-pressed="false">3명</button><button data-v="4" aria-pressed="false">4명</button></div></div>
+      <div id="optNames" hidden><b>이름을 써 주세요</b><label class="name"><span>1P</span><input id="name0" maxlength="8" autocomplete="off" placeholder="1P 이름"></label><label class="name"><span>2P</span><input id="name1" maxlength="8" autocomplete="off" placeholder="2P 이름"></label><label class="name"><span>3P</span><input id="name2" maxlength="8" autocomplete="off" placeholder="3P 이름"></label><label class="name"><span>4P</span><input id="name3" maxlength="8" autocomplete="off" placeholder="4P 이름"></label></div>
       <div id="optLvl"><b>컴퓨터 난이도</b><div class="seg" data-key="lvl"><button data-v="1" aria-pressed="false">쉬움<small>손의 묶음만 내요</small></button><button data-v="2" aria-pressed="true">보통<small>바닥에 이어 붙여요</small></button><button data-v="3" aria-pressed="false">어려움<small>바닥을 다시 짜요</small></button></div></div>
       <div id="optFirst"><b>먼저 시작</b><div class="seg" data-key="first"><button data-v="0" aria-pressed="true">내가 먼저</button><button data-v="1" aria-pressed="false">컴퓨터가 먼저</button></div></div>
       <div><b>⏳ 모래시계</b><div class="seg" data-key="time"><button data-v="60" aria-pressed="true">1분<small>공식 규칙</small></button><button data-v="120" aria-pressed="false">2분<small>연습용</small></button><button data-v="0" aria-pressed="false">없음</button></div>
@@ -339,10 +345,10 @@ function place(list,zone,idx){
   if(snap()!==before)history.push(before);
   afterMove();render();
 }
-function ensureRoom(){ /* 정말 자리가 없을 때만 줄을 늘린다 */
-  const rows=board.length/COLS;let room=false;
-  for(let r=0;r<rows&&!room;r++){let n=0;for(let c=0;c<COLS;c++){n=board[r*COLS+c]===null?n+1:0;if(n>=3)room=true;}}
-  if(!room)board.push(...Array(COLS).fill(null));
+/* 양옆을 띄우고 새 3장 묶음을 놓을 자리가 없으면 바닥을 한 줄 늘린다 */
+function ensureBoard(){if(freeSpan(board.slice(),3)>=board.length)board.push(...Array(COLS).fill(null));}
+function ensureRoom(){
+  ensureBoard();
   if(!rack.includes(null))rack.push(...Array(COLS).fill(null));
 }
 /* 바닥은 처음 상태로, 받침대는 지금 정렬한 모양 그대로 */
@@ -503,7 +509,17 @@ function startPuz(i){
 
 /* ---------- 대결 ---------- */
 const cfg={opp:"cpu",lvl:"2",first:"0",time:"60",num:"2"};
-const pname=p=>V.cpu?(p?"컴퓨터":"나"):`${p+1}P`;
+const pname=p=>V.cpu?(p?"컴퓨터":"나"):`${p+1}P${V.names?.[p]?" "+V.names[p]:""}`;
+const who=p=>V.cpu?pname(p)+"는":pname(p)+" 님이";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function showNames(){
+  $("optNames").hidden=cfg.opp!=="two";
+  for(let i=0;i<4;i++)$("name"+i).parentElement.hidden=i>=+cfg.num;
+}
+function fillNames(){ /* 지난번 이름, 없으면 1P는 내 별명 */
+  const old=load("rummi-names",[]), nick=window.MtryuMeSync?.read()?.nick||"";
+  for(let i=0;i<4;i++)if(!$("name"+i).value)$("name"+i).value=old[i]??(i?"":nick);
+}
 const nextPlayer=p=>(p+1)%V.racks.length;
 function startVs(){
   clearPlay();mode="vs";
@@ -511,12 +527,15 @@ function startVs(){
   deck.push(newTile([4,0]),newTile([4,0]));
   for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
   const count=cfg.opp==="cpu"?2:+cfg.num;
+  const names=[0,1,2,3].map(i=>$("name"+i).value.trim().slice(0,8));
+  if(cfg.opp==="two")save("rummi-names",names);
   const racks=Array.from({length:count},()=>{const a=empty(2);deck.splice(0,14).forEach(id=>putOne(a,id));return a;});
-  V={cpu:cfg.opp==="cpu",lvl:+cfg.lvl,deck,racks,melded:Array(count).fill(false),turn:+(cfg.opp==="cpu"?cfg.first:0),passes:0,over:null,start:null,note:"",limit:+cfg.time,left:+cfg.time,penalty:""};
+  V={names,cpu:cfg.opp==="cpu",lvl:+cfg.lvl,deck,racks,melded:Array(count).fill(false),turn:+(cfg.opp==="cpu"?cfg.first:0),passes:0,over:null,start:null,note:"",limit:+cfg.time,left:+cfg.time,penalty:""};
   show("play");beginTurn();
 }
 function beginTurn(){
   const p=V.turn;sel.clear();history=[];msg="";
+  ensureBoard(); /* 컴퓨터가 낸 뒤에도 새 묶음 자리를 남긴다 */
   locked=new Set(ids(board));V.left=V.limit;stopClock();
   if(V.cpu&&p===1){
     busy=true;rack=V.racks[0];msg=(V.penalty?V.penalty+" ":"")+"컴퓨터가 생각하고 있어요…";render();
@@ -581,7 +600,7 @@ function timeUp(){
   backToStart(V.start);
   let got=0;for(;got<penalty&&V.deck.length;got++)putLast(rack,V.deck.pop());
   V.passes=got?0:V.passes+1;
-  V.note=V.penalty=`⏳ 시간 초과! ${pname(p)}${V.cpu?"는":"가"} ${penalty===3?"바닥을 되돌리고 ":""}${got}장을 가져갔어요.`;
+  V.note=V.penalty=`⏳ 시간 초과! ${who(p)} ${penalty===3?"바닥을 되돌리고 ":""}${got}장을 가져갔어요.`;
   fresh=new Set();V.racks[p]=rack;
   if(V.passes>=V.racks.length)return endGame(null);
   V.turn=nextPlayer(p);beginTurn();
@@ -602,13 +621,13 @@ function humanEnd(){
   if(why){msg=why;render();return;}
   const p=V.turn, added=ids(board).filter(i=>!locked.has(i));
   V.melded[p]=true;V.passes=0;V.penalty="";
-  V.note=`${pname(p)}${V.cpu?"는":"가"} ${added.length}장을 냈어요.`;
+  V.note=`${who(p)} ${added.length}장을 냈어요.`;
   fresh=new Set(added);finishTurn();
 }
 function humanDraw(){
   backToStart(V.start);const p=V.turn;V.penalty="";
-  if(V.deck.length){putLast(rack,V.deck.pop());V.passes=0;V.note=`${pname(p)}${V.cpu?"는":"가"} 한 장 가져갔어요.`;}
-  else{V.passes++;V.note=`${pname(p)}${V.cpu?"는":"가"} 차례를 넘겼어요.`;}
+  if(V.deck.length){putLast(rack,V.deck.pop());V.passes=0;V.note=`${who(p)} 한 장 가져갔어요.`;}
+  else{V.passes++;V.note=`${who(p)} 차례를 넘겼어요.`;}
   fresh=new Set();V.racks[p]=rack;
   if(V.passes>=V.racks.length)return endGame(null);
   V.turn=nextPlayer(p);beginTurn();
@@ -693,7 +712,7 @@ function resume(){
   const g=load("rummi-game",null);if(!g)return;
   clearPlay();mode="vs";tiles=g.tiles;board=g.board;V=g.V;fresh=new Set(g.fresh);show("play");
   if(V.cpu&&V.turn===1){beginTurn();return;}
-  V.limit=V.limit||0;rack=g.rack;locked=new Set(ids(JSON.parse(V.start).board));msg="";render();
+  ensureBoard();V.limit=V.limit||0;rack=g.rack;locked=new Set(ids(JSON.parse(V.start).board));msg="";render();
   if(V.cpu)startClock();
   if(!V.cpu){$("coverT").textContent=`${pname(V.turn)} 차례`;$("coverP").textContent="화면을 넘겨 주세요.";$("cover").hidden=false;}
 }
@@ -728,7 +747,7 @@ function render(){
   if(!vs&&!puz)tabs.children[step]?.scrollIntoView({inline:"nearest",block:"nearest"});
   $("info").innerHTML=tut?`<p><b>${TUT[step].pre} · ${TUT[step].name}</b> ${TUT[step].text}</p>`
     :puz?`<p><b>${level+1}번</b> 받침대의 타일을 모두 내려놓으세요. 바닥 타일은 가져올 수 없어요.</p>`
-    :`<p><b>${pname(V.turn)} 차례</b> · 내 ${ids(rack).length}장 · ${V.cpu?`컴퓨터 ${ids(V.racks[1]).length}장`:V.racks.map((r,i)=>i===V.turn?"":`${pname(i)} ${ids(r).length}장`).filter(Boolean).join(" · ")} · 더미 ${V.deck.length}장 · ${V.melded[V.cpu?0:V.turn]?"등록 완료":"첫 등록 전(30점)"}</p>`;
+    :`${V.cpu?"":`<p class="turn">${esc(pname(V.turn))} 차례</p>`}<p>${V.cpu?`<b>나 차례</b> · `:""}내 ${ids(rack).length}장 · ${V.cpu?`컴퓨터 ${ids(V.racks[1]).length}장`:V.racks.map((r,i)=>i===V.turn?"":`${esc(pname(i))} ${ids(r).length}장`).filter(Boolean).join(" · ")} · 더미 ${V.deck.length}장 · ${V.melded[V.cpu?0:V.turn]?"등록 완료":"첫 등록 전(30점)"}</p>`;
   rack.forEach((id,i)=>{if(id!==null)slotOf[id]=i;});
   drawGrid($("board"),board,"board");drawGrid($("rack"),rack,"rack");
   const bad=segments().filter(s=>!validType(s.ids)).length;
@@ -767,8 +786,8 @@ function renderExtra(clear){
   }
   if(mode==="vs"&&V.over){
     const {winner,s}=V.over;
-    const title=winner<0?"비겼어요":`${pname(winner)} 승리! 🎉`;
-    const d=box(`<h2>${title}</h2><p>남은 타일의 합 — ${s.map((v,i)=>`${pname(i)} ${v}점`).join(", ")}</p><button class="btn primary">다시 하기</button>`,"win");
+    const title=winner<0?"비겼어요":`${esc(pname(winner))} 승리! 🎉`;
+    const d=box(`<h2>${title}</h2><p>남은 타일의 합 — ${s.map((v,i)=>`${esc(pname(i))} ${v}점`).join(", ")}</p><button class="btn primary">다시 하기</button>`,"win");
     d.querySelector("button").onclick=startVs;
   }
 }
@@ -778,13 +797,14 @@ function goHome(){clearPlay();mode="home";save("rummi-last",null);show("home");}
 $("homeBtn").onclick=goHome;
 $("pickTut").onclick=()=>startTut(0);
 $("pickPuz").onclick=()=>{const i=PUZZLES.findIndex((_,k)=>!solved[k]);startPuz(i<0?0:i);};
-$("pickVs").onclick=()=>{clearPlay();mode="vs";show("setup");};
+$("pickVs").onclick=()=>{clearPlay();mode="vs";fillNames();showNames();show("setup");};
 document.querySelectorAll(".seg").forEach(seg=>seg.onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
   cfg[seg.dataset.key]=b.dataset.v;
   seg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
   $("optLvl").hidden=$("optFirst").hidden=cfg.opp==="two";
   $("optNum").hidden=cfg.opp!=="two";
+  showNames();
 });
 $("vsStart").onclick=startVs;
 $("vsResume").onclick=resume;
